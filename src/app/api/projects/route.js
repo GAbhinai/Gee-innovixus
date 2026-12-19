@@ -41,6 +41,9 @@ export async function GET(request) {
     const sortOrder = searchParams.get("sortOrder") || "desc";
 
     const dbConnected = await tryConnectDB();
+    if (!dbConnected && process.env.MONGODB_URI) {
+      return NextResponse.json({ message: "Project catalog unavailable" }, { status: 503 });
+    }
     if (!dbConnected) {
       const filtered = localStore.projects.filter((project) => {
         if (!project.isActive) return false;
@@ -78,9 +81,9 @@ export async function GET(request) {
       );
     }
 
-    // Check if this is an admin request
-    const session = await getServerSession(authOptions);
-    const isAdmin = session && session.user.role === "admin";
+    // Public pages stay active-only even when viewed by an administrator.
+    const isAdmin = searchParams.get("view") === "admin" &&
+      (await getServerSession(authOptions))?.user?.role === "admin";
 
     // Build query - admin can see all projects, others only active
     const query = isAdmin ? {} : { isActive: true };

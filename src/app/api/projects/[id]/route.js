@@ -13,6 +13,9 @@ export async function GET(request, { params }) {
     const { id } = await params;
 
     const dbConnected = await tryConnectDB();
+    if (!dbConnected && process.env.MONGODB_URI) {
+      return NextResponse.json({ message: "Project catalog unavailable" }, { status: 503 });
+    }
     if (!dbConnected) {
       const project = localStore.projects.find((item) => item._id === id && item.isActive);
       if (!project) {
@@ -32,7 +35,8 @@ export async function GET(request, { params }) {
     const admin = session?.user?.role === "admin";
     const project = await Project.findOne({
       _id: id,
-      ...(admin ? {} : { isActive: true }),
+      ...(admin && new URL(request.url).searchParams.get("view") === "admin"
+        ? {} : { isActive: true }),
     }).lean();
 
     if (!project) {

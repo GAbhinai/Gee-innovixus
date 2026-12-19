@@ -42,11 +42,11 @@ export default function EditProjectPage() {
 
   useEffect(() => {
     if (status !== "authenticated" || session?.user?.role !== "admin" || !id) return;
-    fetch("/api/projects?limit=100", { cache: "no-store" })
+    fetch(`/api/projects/${id}?view=admin`, { cache: "no-store" })
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.message || "Could not load project.");
-        const project = data.projects?.find((item) => item._id === id);
+        const project = data.data;
         if (!project) throw new Error("Project not found.");
         setForm({
           title: project.title || "",

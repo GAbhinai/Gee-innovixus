@@ -92,6 +92,7 @@ export default function AdminProjectsPage() {
     setLoading(true);
     try {
       const params = new URLSearchParams({
+        view: "admin",
         page: currentPage.toString(),
         limit: "10",
         search: searchTerm,
@@ -497,14 +498,14 @@ export default function AdminProjectsPage() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end space-x-2">
-                        <Button variant="ghost" size="sm" asChild>
+                        {project.isActive && <Button variant="ghost" size="sm" asChild>
                           <Link
                             href={`/projects/${project._id}`}
                             title="View Project"
                           >
                             <Eye className="h-4 w-4" />
                           </Link>
-                        </Button>
+                        </Button>}
                         <Button variant="ghost" size="sm" asChild>
                           <Link
                             href={`/admin/projects/${project._id}/edit`}
