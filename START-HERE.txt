@@ -1,0 +1,19 @@
+GEE INNOVIXUS | DAILY START
+
+1. Open F:\Gee-Innovixus-Verified and double-click START-WINDOWS.cmd.
+2. Wait for Ready. The first page may take a minute to compile.
+3. Open http://127.0.0.1:4301
+   Sign in at http://127.0.0.1:4301/auth/signin
+4. Keep the terminal open. Press Ctrl+C to stop the website.
+
+PowerShell alternative (choose one startup method)
+
+  cd F:\Gee-Innovixus-Verified
+  npm.cmd run start:local
+
+Keep both folders
+  F:\Gee-Innovixus-Verified   Website and private .env.local settings
+  F:\geeinnovixus-main       Existing MongoDB installation and saved data
+
+If another copy is running on port 4301, stop that website first.
+For a new computer or an admin login change, see docs\WINDOWS-SETUP.md.
