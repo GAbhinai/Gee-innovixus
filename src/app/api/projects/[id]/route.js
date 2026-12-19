@@ -144,11 +144,14 @@ export async function DELETE(request, { params }) {
     // Await params before using its properties
     const { id } = await params;
 
-    const project = await Project.findByIdAndUpdate(
-      id,
-      { isActive: false },
-      { new: true }
-    );
+    if (!/^[a-f\d]{24}$/i.test(id)) {
+      return NextResponse.json(
+        { success: false, message: "Invalid project ID" },
+        { status: 400 }
+      );
+    }
+
+    const project = await Project.findByIdAndDelete(id);
 
     if (!project) {
       return NextResponse.json(

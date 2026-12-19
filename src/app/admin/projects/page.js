@@ -72,6 +72,7 @@ export default function AdminProjectsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const categories = [
     "AI/ML",
@@ -126,22 +127,32 @@ export default function AdminProjectsPage() {
 
 
   const handleDeleteProject = async (projectId) => {
+    if (deleting) return;
+    setDeleting(true);
     try {
       const response = await fetch(`/api/projects/${projectId}`, {
         method: "DELETE",
       });
 
-      if (response.ok) {
+      const result = await response.json();
+      if (response.ok && result.success) {
         toast.success("Project deleted successfully");
-        fetchProjects();
+        setProjects(items => items.filter(item => item._id !== projectId));
+        if (projects.length === 1 && currentPage > 1) {
+          setCurrentPage(currentPage - 1);
+        } else {
+          await fetchProjects();
+        }
         setShowDeleteModal(false);
         setProjectToDelete(null);
       } else {
-        toast.error("Failed to delete project");
+        toast.error(result.message || "Failed to delete project");
       }
     } catch (error) {
       console.error("Error deleting project:", error);
       toast.error("Error deleting project");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -620,18 +631,19 @@ export default function AdminProjectsPage() {
       </div>
 
       {/* Delete Confirmation Modal */}
-      <Dialog open={showDeleteModal} onOpenChange={setShowDeleteModal}>
+      <Dialog open={showDeleteModal} onOpenChange={open => !deleting && setShowDeleteModal(open)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete Project</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete &quot;{projectToDelete?.title}
-              &quot;? This action cannot be undone.
+              Permanently delete &quot;{projectToDelete?.title}&quot;? This cannot be undone.
+              To hide it temporarily, cancel and choose Deactivate.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
               variant="outline"
+              disabled={deleting}
               onClick={() => {
                 setShowDeleteModal(false);
                 setProjectToDelete(null);
@@ -641,9 +653,10 @@ export default function AdminProjectsPage() {
             </Button>
             <Button
               variant="destructive"
+              disabled={deleting}
               onClick={() => handleDeleteProject(projectToDelete._id)}
             >
-              Delete
+              {deleting ? "Deleting…" : "Delete"}
             </Button>
           </DialogFooter>
         </DialogContent>
