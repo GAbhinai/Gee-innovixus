@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useSession } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import { motion } from "framer-motion";
 import {
   Settings,
@@ -43,6 +43,80 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+
+function LoginSettings({ email }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = Object.fromEntries(new FormData(form));
+    if (fields.newPassword !== fields.confirmPassword) {
+      setError("The new passwords do not match.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/admin/credentials", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(fields),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setError(result.message || "Unable to update login details.");
+        setBusy(false);
+        return;
+      }
+    } catch {
+      setError("Unable to confirm the update. Check your connection and try signing in again.");
+      setBusy(false);
+      return;
+    }
+    form.reset();
+    setSaved(true);
+    await signOut({ redirect: false }).catch(() => {});
+    window.location.replace("/auth/signin");
+  }
+
+  if (saved) return <p role="status">Login updated. Signing you out…</p>;
+  return (
+    <form onSubmit={submit} method="post" className="max-w-lg space-y-5">
+      <p className="text-sm text-gray-600">
+        Change your own sign-in details. Saving signs you out on all devices.
+      </p>
+      <label className="block text-sm font-medium">
+        Login email
+        <Input className="mt-2" name="email" type="email" defaultValue={email}
+          autoComplete="username" required maxLength={254} />
+      </label>
+      <label className="block text-sm font-medium">
+        Current password
+        <Input className="mt-2" name="currentPassword" type="password"
+          autoComplete="current-password" required />
+      </label>
+      <fieldset className="space-y-4 border-t pt-4">
+        <p className="text-sm text-gray-600">
+          Leave both fields blank to keep your password. A new password needs at least
+          12 characters and can use up to 72 UTF-8 bytes.
+        </p>
+        <label className="block text-sm font-medium">
+          New password
+          <Input className="mt-2" type="password" name="newPassword" minLength={12} autoComplete="new-password" />
+        </label>
+        <label className="block text-sm font-medium">
+          Confirm new password
+          <Input className="mt-2" type="password" name="confirmPassword" autoComplete="new-password" />
+        </label>
+      </fieldset>
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save login changes"}</Button>
+    </form>
+  );
+}
 
 export default function AdminSettingsPage() {
   const { data: session, status } = useSession();
@@ -103,6 +177,7 @@ export default function AdminSettingsPage() {
 
   const tabs = [
     { id: "general", label: "General", icon: Globe },
+    { id: "login", label: "Admin Login", icon: Key },
     { id: "email", label: "Email", icon: Mail },
     { id: "security", label: "Security", icon: Shield },
     { id: "storage", label: "Storage", icon: Database },
@@ -921,7 +996,7 @@ export default function AdminSettingsPage() {
                 Configure your platform settings and preferences
               </p>
             </div>
-            <div className="flex items-center space-x-4">
+            {activeTab !== "login" && <div className="flex items-center space-x-4">
               <Button
                 variant="outline"
                 onClick={fetchSettings}
@@ -936,7 +1011,7 @@ export default function AdminSettingsPage() {
                 <Save className="h-4 w-4 mr-2" />
                 {saving ? "Saving..." : "Save Changes"}
               </Button>
-            </div>
+            </div>}
           </div>
         </div>
       </div>
@@ -967,7 +1042,7 @@ export default function AdminSettingsPage() {
             </Card>
 
             {/* Danger Zone */}
-            <Card className="mt-6 border-red-200">
+            {activeTab !== "login" && <Card className="mt-6 border-red-200">
               <CardHeader>
                 <CardTitle className="text-red-600 flex items-center">
                   <AlertTriangle className="h-5 w-5 mr-2" />
@@ -983,7 +1058,7 @@ export default function AdminSettingsPage() {
                   Reset to Defaults
                 </Button>
               </CardContent>
-            </Card>
+            </Card>}
           </div>
 
           {/* Main Content */}
@@ -1008,6 +1083,7 @@ export default function AdminSettingsPage() {
                     transition={{ duration: 0.3 }}
                   >
                     {activeTab === "general" && renderGeneralSettings()}
+                    {activeTab === "login" && <LoginSettings email={session.user.email} />}
                     {activeTab === "email" && renderEmailSettings()}
                     {activeTab === "security" && renderSecuritySettings()}
                     {activeTab === "storage" && renderStorageSettings()}
